@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Search - BoomNow</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 40px auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+        }
+
+        .search-form {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            display: none;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            padding: 30px;
+            background: #f8f9fa;
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .results h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .listing-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .listing-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .listing-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .listing-info {
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .error {
+            background: #fee;
+            border: 2px solid #fcc;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        @media (max-width: 600px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏨 Hotel Search</h1>
+            <p>Find your perfect stay with BoomNow</p>
+        </div>
+
+        <form class="search-form" id="searchForm">
+            <div class="error" id="errorMessage"></div>
+
+            <div class="form-group">
+                <label for="location">City *</label>
+                <select id="location" name="location" required>
+                    <option value="">Select a city...</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="adults">Number of Adults *</label>
+                <input type="number" id="adults" name="adults" min="1" max="20" value="2" required>
+            </div>
+
+            <button type="submit">Search Hotels</button>
+        </form>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Searching for hotels...</p>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Search Results</h2>
+            <div id="resultsContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3000/api/v1';
+
+        // Load cities on page load
+        async function loadCities() {
+            try {
+                const response = await fetch(`${API_BASE}/hotel_searches/cities`);
+                const data = await response.json();
+
+                const select = document.getElementById('location');
+                data.cities
+                    .filter(city => city.trim() !== '') // Remove empty strings
+                    .sort()
+                    .forEach(city => {
+                        const option = document.createElement('option');
+                        option.value = city;
+                        option.textContent = city;
+                        select.appendChild(option);
+                    });
+            } catch (error) {
+                showError('Failed to load cities. Please refresh the page.');
+                console.error('Error loading cities:', error);
+            }
+        }
+
+        // Handle form submission
+        document.getElementById('searchForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(e.target);
+            const params = new URLSearchParams();
+
+            params.append('location', formData.get('location'));
+            params.append('adults', formData.get('adults'));
+
+            // Show loading, hide results and errors
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('results').classList.remove('active');
+            document.getElementById('errorMessage').classList.remove('active');
+
+            try {
+                const response = await fetch(`${API_BASE}/hotel_searches?${params}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Search failed');
+                }
+
+                displayResults(data);
+            } catch (error) {
+                showError(error.message);
+                console.error('Search error:', error);
+            } finally {
+                document.getElementById('loading').classList.remove('active');
+            }
+        });
+
+        // Display search results
+        function displayResults(data) {
+            const container = document.getElementById('resultsContainer');
+            const resultsDiv = document.getElementById('results');
+
+            container.innerHTML = '';
+
+            if (!data.listings || data.listings.length === 0) {
+                container.innerHTML = `
+                    <div class="no-results">
+                        <h3>No listings found</h3>
+                        <p>Try searching in a different city or adjusting your search criteria.</p>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <p style="margin-bottom: 15px; color: #666;">
+                        Found ${data.listings.length} listing(s)
+                    </p>
+                `;
+
+                data.listings.forEach(listing => {
+                    const card = document.createElement('div');
+                    card.className = 'listing-card';
+
+                    // Build the card HTML
+                    let cardHTML = '';
+
+                    // Add image if available
+                    if (listing.picture) {
+                        cardHTML += `
+                            <img src="${listing.picture}"
+                                 alt="${listing.title || 'Hotel'}"
+                                 style="width: 100%; height: 200px; object-fit: cover; border-radius: 8px; margin-bottom: 15px;">
+                        `;
+                    }
+
+                    cardHTML += `
+                        <div class="listing-title">${listing.title || listing.nickname || 'Hotel Listing'}</div>
+                        <div class="listing-info">
+                            ${listing.city_name ? `📍 ${listing.city_name}` : ''}
+                            ${listing.beds ? ` • 🛏 ${listing.beds} Bed(s)` : ''}
+                            ${listing.baths ? ` • 🚿 ${listing.baths} Bath(s)` : ''}
+                            ${listing.accommodates ? ` • 👥 Sleeps ${listing.accommodates}` : ''}
+                        </div>
+                    `;
+
+                    card.innerHTML = cardHTML;
+                    container.appendChild(card);
+                });
+            }
+
+            resultsDiv.classList.add('active');
+            resultsDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Show error message
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('active');
+        }
+
+        // Load cities when page loads
+        loadCities();
+    </script>
+</body>
+</html>
